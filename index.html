@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<title>Momentum</title>
+
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Momentum" />
+<meta name="theme-color" content="#1B2420" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #1B2420;
+    --surface: #232F29;
+    --text: #EDEAE0;
+    --gold: #C9A050;
+    --sage: #6B9080;
+    --clay: #B5654B;
+    --dusk: #7D7AA8;
+    --muted: #7D8A82;
+    --line: #3A4A42;
+    --dim: #5C665F;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    overscroll-behavior-y: none;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 32px 20px 96px; }
+  .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 4px; }
+  .day-label {
+    color: var(--muted); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace; margin-bottom: 4px;
+  }
+  h1 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 30px; margin: 0; line-height: 1; }
+  .pct { text-align: right; }
+  .pct-num { color: var(--gold); font-size: 24px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+  .pct-label { color: var(--muted); font-size: 11px; }
+
+  .habit-list { margin-top: 28px; display: flex; flex-direction: column; gap: 12px; }
+  .empty {
+    color: var(--muted); font-size: 14px; text-align: center; padding: 56px 20px;
+    border: 1px dashed var(--line); border-radius: 16px; line-height: 1.6;
+  }
+  .card { background: var(--surface); border-radius: 16px; padding: 16px; }
+  .card-top { display: flex; align-items: center; gap: 12px; }
+  .check-btn {
+    width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    border: 2px solid; background: transparent; transition: transform .1s;
+  }
+  .check-btn:active { transform: scale(0.9); }
+  .habit-info { flex: 1; min-width: 0; }
+  .habit-name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .streak { display: flex; align-items: center; gap: 4px; margin-top: 3px; color: var(--gold); font-size: 12px; font-family: 'JetBrains Mono', monospace; }
+  .del-btn { color: var(--muted); background: none; border: none; padding: 4px; font-size: 18px; line-height: 1; flex-shrink: 0; }
+
+  .trail { display: flex; justify-content: space-between; margin-top: 14px; padding: 0 4px; }
+  .trail-day { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; }
+  .trail-dow { font-size: 9px; color: var(--dim); }
+  .trail-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--line); }
+
+  .add-btn {
+    margin-top: 16px; width: 100%; padding: 14px; border-radius: 16px;
+    border: 1px dashed var(--line); background: none; color: var(--muted); font-size: 14px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .add-panel { margin-top: 16px; background: var(--surface); border-radius: 16px; padding: 16px; }
+  .add-panel input {
+    width: 100%; background: none; border: none; border-bottom: 1px solid var(--line);
+    color: var(--text); font-size: 15px; padding-bottom: 10px; margin-bottom: 14px; outline: none;
+    font-family: inherit;
+  }
+  .icon-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .icon-opt { width: 34px; height: 34px; border-radius: 8px; border: none; background: none; font-size: 17px; }
+  .icon-opt.sel { background: var(--line); }
+  .color-row { display: flex; gap: 10px; margin-bottom: 18px; }
+  .color-opt { width: 24px; height: 24px; border-radius: 50%; border: none; }
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row button { flex: 1; padding: 12px; border-radius: 12px; border: none; font-size: 14px; font-family: inherit; }
+  .btn-cancel { background: none; color: var(--muted); }
+  .btn-save { background: var(--gold); color: var(--bg); font-weight: 600; }
+
+  .footnote { margin-top: 30px; text-align: center; color: var(--dim); font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <div class="day-label" id="dayLabel"></div>
+      <h1>Momentum</h1>
+    </div>
+    <div class="pct">
+      <div class="pct-num" id="pctNum">0%</div>
+      <div class="pct-label">today</div>
+    </div>
+  </div>
+
+  <div class="habit-list" id="habitList"></div>
+
+  <button class="add-btn" id="addToggle">+ Add a habit</button>
+  <div class="add-panel" id="addPanel" style="display:none;">
+    <input id="nameInput" placeholder="Read 10 minutes" maxlength="40" />
+    <div class="icon-grid" id="iconGrid"></div>
+    <div class="color-row" id="colorRow"></div>
+    <div class="btn-row">
+      <button class="btn-cancel" id="cancelBtn">Cancel</button>
+      <button class="btn-save" id="saveBtn">Add habit</button>
+    </div>
+  </div>
+
+  <div class="footnote" id="footnote"></div>
+</div>
+
+<script>
+const ICONS = ['🚴','📖','🧘','💧','🏃','✍️','🥗','😴','🎯','🧹','💪','🎨'];
+const COLORS = ['#C9A050','#6B9080','#B5654B','#7D7AA8'];
+const STORAGE_KEY = 'momentum-data-v1';
+
+function todayKey(d = new Date()) { return d.toISOString().slice(0,10); }
+function dowLetter(d) { return d.toLocaleDateString(undefined, { weekday: 'short' })[0]; }
+function lastNDays(n) {
+  const arr = [];
+  for (let i = n-1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate()-i); arr.push(d); }
+  return arr;
+}
+
+let state = { habits: [], completions: {} };
+try {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) state = JSON.parse(raw);
+} catch (e) { console.warn('Could not read saved data', e); }
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch (e) { document.getElementById('footnote').textContent = "Couldn't save — storage may be full."; }
+}
+
+let newIcon = ICONS[0];
+let newColor = COLORS[0];
+
+function streakFor(id) {
+  let count = 0;
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const key = todayKey(d);
+    const done = (state.completions[key] || []).includes(id);
+    if (done) count++;
+    else if (i === 0) continue;
+    else break;
+  }
+  return count;
+}
+
+function toggleDay(habitId, dateStr) {
+  const set = new Set(state.completions[dateStr] || []);
+  if (set.has(habitId)) set.delete(habitId); else set.add(habitId);
+  state.completions[dateStr] = Array.from(set);
+  save();
+  render();
+}
+
+function removeHabit(id) {
+  state.habits = state.habits.filter(h => h.id !== id);
+  save();
+  render();
+}
+
+function addHabit() {
+  const name = document.getElementById('nameInput').value.trim();
+  if (!name) return;
+  state.habits.push({ id: 'h_' + Date.now(), name, icon: newIcon, color: newColor });
+  save();
+  document.getElementById('nameInput').value = '';
+  newIcon = ICONS[0]; newColor = COLORS[0];
+  document.getElementById('addPanel').style.display = 'none';
+  document.getElementById('addToggle').style.display = 'flex';
+  render();
+}
+
+function render() {
+  const today = todayKey();
+  const week = lastNDays(7);
+  document.getElementById('dayLabel').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long' });
+
+  const doneToday = (state.completions[today] || []).length;
+  const pct = state.habits.length ? Math.round((doneToday / state.habits.length) * 100) : 0;
+  document.getElementById('pctNum').textContent = pct + '%';
+
+  const list = document.getElementById('habitList');
+  list.innerHTML = '';
+
+  if (state.habits.length === 0) {
+    list.innerHTML = '<div class="empty">No habits yet.<br>Add the first thing you want to show up for.</div>';
+  }
+
+  state.habits.forEach(h => {
+    const isDoneToday = (state.completions[today] || []).includes(h.id);
+    const s = streakFor(h.id);
+
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const top = document.createElement('div');
+    top.className = 'card-top';
+
+    const checkBtn = document.createElement('button');
+    checkBtn.className = 'check-btn';
+    checkBtn.style.borderColor = h.color;
+    checkBtn.style.background = isDoneToday ? h.color : 'transparent';
+    checkBtn.textContent = isDoneToday ? '✓' : h.icon;
+    checkBtn.style.color = isDoneToday ? '#1B2420' : '';
+    checkBtn.onclick = () => toggleDay(h.id, today);
+
+    const info = document.createElement('div');
+    info.className = 'habit-info';
+    const nameDiv = document.createElement('div');
+    nameDiv.className = 'habit-name';
+    nameDiv.textContent = h.name;
+    info.appendChild(nameDiv);
+    if (s > 0) {
+      const streakDiv = document.createElement('div');
+      streakDiv.className = 'streak';
+      streakDiv.textContent = '🔥 ' + s + ' day' + (s !== 1 ? 's' : '');
+      info.appendChild(streakDiv);
+    }
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'del-btn';
+    delBtn.textContent = '✕';
+    delBtn.onclick = () => { if (confirm('Remove "' + h.name + '"? This deletes its history too.')) removeHabit(h.id); };
+
+    top.appendChild(checkBtn);
+    top.appendChild(info);
+    top.appendChild(delBtn);
+    card.appendChild(top);
+
+    const trail = document.createElement('div');
+    trail.className = 'trail';
+    week.forEach(d => {
+      const key = todayKey(d);
+      const done = (state.completions[key] || []).includes(h.id);
+      const dayBtn = document.createElement('button');
+      dayBtn.className = 'trail-day';
+      dayBtn.onclick = () => toggleDay(h.id, key);
+      const dow = document.createElement('span');
+      dow.className = 'trail-dow';
+      dow.textContent = dowLetter(d);
+      const dot = document.createElement('span');
+      dot.className = 'trail-dot';
+      dot.style.background = done ? h.color : 'transparent';
+      dot.style.borderColor = done ? h.color : 'var(--line)';
+      if (key === today) dot.style.boxShadow = '0 0 0 2px var(--dim)';
+      dayBtn.appendChild(dow);
+      dayBtn.appendChild(dot);
+      trail.appendChild(dayBtn);
+    });
+    card.appendChild(trail);
+
+    list.appendChild(card);
+  });
+
+  document.getElementById('footnote').textContent = state.habits.length
+    ? 'Tap any day on the trail to fill in the past'
+    : '';
+}
+
+// Add panel wiring
+const iconGrid = document.getElementById('iconGrid');
+ICONS.forEach(ic => {
+  const b = document.createElement('button');
+  b.className = 'icon-opt' + (ic === newIcon ? ' sel' : '');
+  b.textContent = ic;
+  b.onclick = () => {
+    newIcon = ic;
+    [...iconGrid.children].forEach(c => c.classList.remove('sel'));
+    b.classList.add('sel');
+  };
+  iconGrid.appendChild(b);
+});
+
+const colorRow = document.getElementById('colorRow');
+COLORS.forEach(c => {
+  const b = document.createElement('button');
+  b.className = 'color-opt';
+  b.style.background = c;
+  b.style.outline = c === newColor ? '2px solid var(--text)' : 'none';
+  b.style.outlineOffset = '2px';
+  b.onclick = () => {
+    newColor = c;
+    [...colorRow.children].forEach(x => x.style.outline = 'none');
+    b.style.outline = '2px solid var(--text)';
+    b.style.outlineOffset = '2px';
+  };
+  colorRow.appendChild(b);
+});
+
+document.getElementById('addToggle').onclick = () => {
+  document.getElementById('addToggle').style.display = 'none';
+  document.getElementById('addPanel').style.display = 'block';
+  document.getElementById('nameInput').focus();
+};
+document.getElementById('cancelBtn').onclick = () => {
+  document.getElementById('addPanel').style.display = 'none';
+  document.getElementById('addToggle').style.display = 'flex';
+};
+document.getElementById('saveBtn').onclick = addHabit;
+
+render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
